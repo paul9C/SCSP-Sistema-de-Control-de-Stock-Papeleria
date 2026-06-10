@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Venta masiva - SCSP{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Venta masiva</h1>
+    <p>Registra varios productos vendidos en una sola operación.</p>
+  </div>
+</section>
+
+<form method="post" class="form-panel">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="form-errors">{{ form.non_field_errors }}</div>
+  {% endif %}
+  <div>
+    <label for="id_motivo">{{ form.motivo.label }}</label>
+    {{ form.motivo }}
+    {% if form.motivo.errors %}<div class="field-errors">{{ form.motivo.errors }}</div>{% endif %}
+  </div>
+  <div>
+    <label for="id_nota">{{ form.nota.label }}</label>
+    {{ form.nota }}
+    {% if form.nota.errors %}<div class="field-errors">{{ form.nota.errors }}</div>{% endif %}
+  </div>
+
+  {{ formset.management_form }}
+  <table class="table-wrap">
+    <thead>
+      <tr>
+        <th>Producto</th>
+        <th>Cantidad</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in formset.forms %}
+        <tr>
+          <td>
+            {{ line.producto }}
+            {% if line.producto.errors %}<div class="field-errors">{{ line.producto.errors }}</div>{% endif %}
+          </td>
+          <td>
+            {{ line.cantidad }}
+            {% if line.cantidad.errors %}<div class="field-errors">{{ line.cantidad.errors }}</div>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if formset.non_form_errors %}
+    <div class="form-errors">{{ formset.non_form_errors }}</div>
+  {% endif %}
+
+  <div class="actions">
+    <button class="btn primary" type="submit">Guardar venta</button>
+    <a class="btn" href="{% url 'producto_list' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

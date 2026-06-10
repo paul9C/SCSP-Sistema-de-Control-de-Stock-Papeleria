@@ -1,0 +1,552 @@
+{% extends "base.html" %}
+
+{% block title %}Entrada de productos - SCSP{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Entrada de productos</h1>
+    <p>Busca productos existentes o crea nuevos. Agregalos al carrito indicando la cantidad que entra.</p>
+  </div>
+</section>
+
+<form id="entrada-masa-form" method="post" class="form-panel entrada-masa-panel">
+  {% csrf_token %}
+  <div class="entrada-masa-grid">
+    <div class="entrada-search-section">
+      <div class="section-title">
+        <h2>Productos existentes</h2>
+      </div>
+      <label for="search">Buscar producto</label>
+      <input id="search" class="control" type="search" placeholder="Nombre, categoría o parte del producto" autocomplete="off">
+      <div id="search-info" class="muted"></div>
+      <div id="search-results" class="search-results"></div>
+      
+      <div class="section-title" style="margin-top: 24px;">
+        <h2>Crear nuevo</h2>
+      </div>
+      <button type="button" id="add-new-product-btn" class="btn primary">+ Agregar producto nuevo</button>
+    </div>
+
+    <div class="entrada-cart">
+      <div class="section-title">
+        <h2>Carrito de entrada</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Cantidad</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="cart-body">
+            <tr><td colspan="3" class="empty">Busca o crea productos para agregar.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cart-summary">
+        <strong>Total de líneas:</strong> <span id="cart-lines">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="new-product-modal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Crear nuevo producto</h2>
+        <button type="button" class="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="new-categoria">Categoría *</label>
+          <select id="new-categoria" class="control">
+            <option value="">-- Selecciona una categoría --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="new-nombre">Nombre del producto *</label>
+          <input id="new-nombre" class="control" type="text" placeholder="Ej: Papel A4 blanco" >
+        </div>
+        <div class="form-group">
+          <label for="new-precio">Precio (informativo)</label>
+          <input id="new-precio" class="control" type="number" step="0.01" min="0" value="0">
+        </div>
+        <div class="form-group">
+          <label for="new-stock-minimo">Stock mínimo</label>
+          <input id="new-stock-minimo" class="control" type="number" min="0" value="0">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel" class="btn">Cancelar</button>
+        <button type="button" id="modal-save" class="btn primary">Guardar producto</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <label for="id_nota">Nota</label>
+    {{ form.nota }}
+  </div>
+
+  <div id="cart-hidden-inputs"></div>
+
+  <div class="actions">
+    <button class="btn primary" type="submit">Registrar entrada</button>
+    <a class="btn" href="{% url 'movimiento_list' %}">Cancelar</a>
+  </div>
+</form>
+
+{{ productos|json_script:"productos-data" }}
+{{ categorias|json_script:"categorias-data" }}
+{{ cart_items|json_script:"cart-items-data" }}
+
+<style>
+.modal {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+}
+
+.modal.hidden {
+  display: none;
+}
+
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.5);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 8px;
+  position: relative;
+  z-index: 1001;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+}
+
+.modal-header h2 {
+  margin: 0;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 24px;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.modal-actions {
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 16px 20px;
+}
+
+.entrada-masa-grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 20px;
+}
+
+.entrada-search-section,
+.entrada-cart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cart-summary {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+@media (max-width: 820px) {
+  .entrada-masa-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-content {
+    max-width: 95vw;
+    width: 95%;
+  }
+
+  .search-results {
+    max-height: 300px;
+  }
+
+  table {
+    font-size: 13px;
+  }
+
+  th,
+  td {
+    padding: 8px 6px;
+  }
+
+  .modal-header {
+    padding: 16px;
+  }
+
+  .modal-body {
+    padding: 16px;
+  }
+
+  .modal-actions {
+    padding: 12px 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .modal-content {
+    max-width: 100vw;
+    width: 100%;
+    border-radius: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+  }
+
+  .modal-header h2 {
+    font-size: 18px;
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-group label {
+    font-size: 14px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    font-size: 12px;
+    min-width: 0;
+  }
+
+  th,
+  td {
+    padding: 6px 4px;
+  }
+}
+</style>
+
+<script>
+(function() {
+  const productos = JSON.parse(document.getElementById('productos-data').textContent || '[]');
+  const categorias = JSON.parse(document.getElementById('categorias-data').textContent || '[]');
+  const initialCart = JSON.parse(document.getElementById('cart-items-data').textContent || '[]');
+  
+  const searchInput = document.getElementById('search');
+  const searchResults = document.getElementById('search-results');
+  const searchInfo = document.getElementById('search-info');
+  const cartBody = document.getElementById('cart-body');
+  const hiddenInputs = document.getElementById('cart-hidden-inputs');
+  const form = document.getElementById('entrada-masa-form');
+  const modal = document.getElementById('new-product-modal');
+  const addNewProductBtn = document.getElementById('add-new-product-btn');
+  const modalCancel = document.getElementById('modal-cancel');
+  const modalSave = document.getElementById('modal-save');
+  const modalOverlay = document.querySelector('.modal-overlay');
+
+  const cart = {};
+  let newProductIndex = 0;
+
+  // Llenar el selector de categorías en el modal
+  const categoriaSelect = document.getElementById('new-categoria');
+  categorias.forEach(cat => {
+    const option = document.createElement('option');
+    option.value = cat.pk;
+    option.textContent = cat.nombre;
+    categoriaSelect.appendChild(option);
+  });
+
+  function normalize(text) {
+    return String(text || '').toLowerCase();
+  }
+
+  function formatPrice(value) {
+    const amount = Number(value);
+    if (Number.isNaN(amount)) {
+      return '0.00';
+    }
+    return amount.toFixed(2);
+  }
+
+  function renderResults(query) {
+    const normalized = normalize(query);
+    const matches = productos.filter(product => {
+      return (
+        normalize(product.nombre).includes(normalized) ||
+        normalize(product['categoria__nombre']).includes(normalized) ||
+        String(product.pk).includes(normalized)
+      );
+    }).slice(0, 20);
+
+    searchResults.innerHTML = '';
+    if (!query) {
+      searchInfo.textContent = 'Busca por producto, categoría o número.';
+      return;
+    }
+    if (matches.length === 0) {
+      searchInfo.textContent = 'No se encontraron coincidencias.';
+      return;
+    }
+    searchInfo.textContent = `${matches.length} coincidencia(s)`;
+
+    matches.forEach(product => {
+      const item = document.createElement('div');
+      item.className = 'search-item';
+
+      const main = document.createElement('div');
+      main.className = 'search-item-main';
+      const title = document.createElement('strong');
+      title.textContent = product.nombre;
+      const subtitle = document.createElement('small');
+      subtitle.textContent = `Stock: ${product.stock_actual} • Precio: $${formatPrice(product.precio)}`;
+      main.appendChild(title);
+      main.appendChild(subtitle);
+      main.addEventListener('click', () => addProduct(product, false));
+      item.appendChild(main);
+      searchResults.appendChild(item);
+    });
+  }
+
+  function addProduct(product, isNew) {
+    const key = isNew ? 'new_' + newProductIndex : String(product.pk);
+    if (!cart[key]) {
+      cart[key] = {
+        id: product.pk || null,
+        nombre: product.nombre,
+        cantidad: 1,
+        es_nuevo: isNew,
+        categoria: product.categoria__nombre || product.categoria,
+        categoria_id: product.categoria_pk || product.categoria_id || null,
+        precio: product.precio || 0,
+        stock_minimo: product.stock_minimo || 0,
+      };
+      if (isNew) {
+        newProductIndex++;
+      }
+    } else {
+      cart[key].cantidad += 1;
+    }
+    renderCart();
+  }
+
+  function renderCart() {
+    hiddenInputs.innerHTML = '';
+    const items = Object.values(cart);
+    cartBody.innerHTML = '';
+    
+    document.getElementById('cart-lines').textContent = items.length;
+
+    if (items.length === 0) {
+      cartBody.innerHTML = '<tr><td colspan="3" class="empty">Busca o crea productos para agregar.</td></tr>';
+      return;
+    }
+
+    items.forEach((item, idx) => {
+      const row = document.createElement('tr');
+
+      const productCell = document.createElement('td');
+      const productName = document.createElement('strong');
+      productName.textContent = item.nombre;
+      const productMeta = document.createElement('small');
+      productMeta.textContent = item.categoria + (item.es_nuevo ? ' [NUEVO]' : '');
+      productCell.appendChild(productName);
+      productCell.appendChild(productMeta);
+
+      const quantityCell = document.createElement('td');
+      const quantityInput = document.createElement('input');
+      quantityInput.className = 'control';
+      quantityInput.type = 'number';
+      quantityInput.min = '0';
+      quantityInput.value = item.cantidad;
+      quantityInput.dataset.cartKey = idx;
+      quantityInput.style.width = '100px';
+      quantityCell.appendChild(quantityInput);
+
+      const actionCell = document.createElement('td');
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'btn small';
+      removeButton.dataset.removeIdx = idx;
+      removeButton.textContent = 'Eliminar';
+      actionCell.appendChild(removeButton);
+
+      row.appendChild(productCell);
+      row.appendChild(quantityCell);
+      row.appendChild(actionCell);
+      cartBody.appendChild(row);
+    });
+
+    // Generar hidden inputs para productos
+    items.forEach((item, idx) => {
+      if (item.es_nuevo) {
+        hiddenInputs.insertAdjacentHTML('beforeend', `<input type="hidden" name="nuevo_producto_nombre" value="${item.nombre}">`);
+        hiddenInputs.insertAdjacentHTML('beforeend', `<input type="hidden" name="nuevo_producto_categoria" value="${item.categoria_id || ''}">`);
+        hiddenInputs.insertAdjacentHTML('beforeend', `<input type="hidden" name="nuevo_producto_precio" value="${item.precio}">`);
+        hiddenInputs.insertAdjacentHTML('beforeend', `<input type="hidden" name="nuevo_producto_stock_minimo" value="${item.stock_minimo}">`);
+        hiddenInputs.insertAdjacentHTML('beforeend', `<input type="hidden" name="nuevo_producto_cantidad" value="${item.cantidad}">`);
+      } else {
+        hiddenInputs.insertAdjacentHTML('beforeend', `<input type="hidden" name="producto" value="${item.id}">`);
+        hiddenInputs.insertAdjacentHTML('beforeend', `<input type="hidden" name="cantidad" value="${item.cantidad}">`);
+      }
+    });
+  }
+
+  cartBody.addEventListener('click', function(event) {
+    const button = event.target.closest('[data-remove-idx]');
+    if (!button) {
+      return;
+    }
+    const idx = Array.from(cartBody.querySelectorAll('tr')).indexOf(button.closest('tr'));
+    const items = Object.values(cart);
+    if (items[idx]) {
+      const key = Object.keys(cart)[idx];
+      delete cart[key];
+      renderCart();
+    }
+  });
+
+  cartBody.addEventListener('change', function(event) {
+    const input = event.target.closest('input[data-cart-key]');
+    if (!input) {
+      return;
+    }
+    const items = Object.values(cart);
+    const idx = parseInt(input.dataset.cartKey);
+    let value = Number(input.value);
+    if (!Number.isInteger(value) || value < 0) {
+      value = 0;
+    }
+    if (items[idx]) {
+      items[idx].cantidad = value;
+      renderCart();
+    }
+  });
+
+  // Modal para nuevo producto
+  addNewProductBtn.addEventListener('click', function() {
+    modal.classList.remove('hidden');
+    document.getElementById('new-nombre').focus();
+  });
+
+  [modalCancel, modalOverlay].forEach(el => {
+    if (el) {
+      el.addEventListener('click', function() {
+        modal.classList.add('hidden');
+      });
+    }
+  });
+
+  document.querySelector('.modal-close').addEventListener('click', function() {
+    modal.classList.add('hidden');
+  });
+
+  modalSave.addEventListener('click', function() {
+    const nombre = document.getElementById('new-nombre').value.trim();
+    const categoriaId = document.getElementById('new-categoria').value;
+    const precio = document.getElementById('new-precio').value;
+    const stockMinimo = document.getElementById('new-stock-minimo').value;
+
+    if (!nombre) {
+      alert('Ingresa el nombre del producto.');
+      return;
+    }
+    if (!categoriaId) {
+      alert('Selecciona una categoría.');
+      return;
+    }
+
+    const categoria = categorias.find(c => c.pk == categoriaId);
+    addProduct({
+      pk: null,
+      nombre: nombre,
+      categoria: categoria.nombre,
+      categoria__nombre: categoria.nombre,
+      categoria_pk: categoria.pk,
+      precio: precio || 0,
+      stock_minimo: stockMinimo || 0,
+    }, true);
+
+    // Limpiar formulario
+    document.getElementById('new-nombre').value = '';
+    document.getElementById('new-categoria').value = '';
+    document.getElementById('new-precio').value = '0';
+    document.getElementById('new-stock-minimo').value = '0';
+    modal.classList.add('hidden');
+  });
+
+  form.addEventListener('submit', function(event) {
+    const items = Object.values(cart);
+    if (items.length === 0) {
+      event.preventDefault();
+      alert('Agrega al menos un producto a la entrada.');
+      return;
+    }
+    // Rebuild hidden inputs before submit
+    renderCart();
+  });
+
+  initialCart.forEach(item => {
+    cart[String(item.id)] = item;
+  });
+  renderCart();
+
+  searchInput.addEventListener('input', function() {
+    renderResults(this.value.trim());
+  });
+  renderResults('');
+})();
+</script>
+{% endblock %}

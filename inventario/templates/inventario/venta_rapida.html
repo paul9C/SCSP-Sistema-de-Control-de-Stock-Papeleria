@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Venta rápida - SCSP{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Venta rápida</h1>
+    <p>Busca el producto, agrégalo al carrito y ajusta la cantidad. El motivo queda fijo como "Venta mostrador".</p>
+  </div>
+</section>
+
+<form id="venta-rapida-form" method="post" class="form-panel venta-rapida-panel">
+  {% csrf_token %}
+  <div class="quick-sale-grid">
+    <div class="quick-sale-search">
+      <label for="search">Buscar producto</label>
+      <input id="search" class="control" type="search" placeholder="Nombre, categoría o parte del producto" autocomplete="off">
+      <div id="search-info" class="muted"></div>
+      <div id="search-results" class="search-results"></div>
+    </div>
+
+    <div class="quick-sale-cart">
+      <div class="section-title">
+        <h2>Carrito de venta</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Precio</th>
+              <th>Stock</th>
+              <th>Cantidad</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="cart-body">
+            <tr><td colspan="5" class="empty">Agrega productos desde el buscador.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cart-total">
+        <strong>Total a pagar:</strong> <span id="cart-total">$0.00</span>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <label for="id_nota">Nota</label>
+    {{ form.nota }}
+  </div>
+
+  <div id="cart-hidden-inputs"></div>
+
+  <div class="actions">
+    <button class="btn primary" type="submit">Guardar venta</button>
+    <a class="btn" href="{% url 'dashboard' %}">Cancelar</a>
+  </div>
+</form>
+
+{{ productos|json_script:"productos-data" }}
+{{ cart_items|json_script:"cart-items-data" }}
+
+<script>
+(function() {
+  const productos = JSON.parse(document.getElementById('productos-data').textContent || '[]');
+  const initialCart = JSON.parse(document.getElementById('cart-items-data').textContent || '[]');
+  const searchInput = document.getElementById('search');
+  const searchResults = document.getElementById('search-results');
+  const searchInfo = document.getElementById('search-info');
+  const cartBody = document.getElementById('cart-body');
+  const hiddenInputs = document.getElementById('cart-hidden-inputs');
+  const form = document.getElementById('venta-rapida-form');
+
+  const cart = {};
+
+  function normalize(text) {
+    return String(text || '').toLowerCase();
+  }
+
+  function formatPrice(value) {
+    const amount = Number(value);
+    if (Number.isNaN(amount)) {
+      return '0.00';
+    }
+    return amount.toFixed(2);
+  }
+
+  function renderResults(query) {
+    const normalized = normalize(query);
+    const matches = productos.filter(product => {
+      return (
+        normalize(product.nombre).includes(normalized) ||
+        normalize(product['categoria__nombre']).includes(normalized) ||
+        String(product.pk).includes(normalized)
+      );
+    }).slice(0, 20);
+
+    searchResults.innerHTML = '';
+    if (!query) {
+      searchInfo.textContent = 'Busca por producto, categoría o número.';
+      return;
+    }
+    if (matches.length === 0) {
+      searchInfo.textContent = 'No se encontraron coincidencias.';
+      return;
+    }
+    searchInfo.textContent = `${matches.length} coincidencia(s)`;
+
+    matches.forEach(product => {
+      const item = document.createElement('div');
+      item.className = 'search-item';
+
+      const main = document.createElement('div');
+      main.className = 'search-item-main';
+      const title = document.createElement('strong');
+      title.textContent = product.nombre;
+      const subtitle = document.createElement('small');
+      subtitle.textContent = `Precio: $${formatPrice(product.precio)} • stock ${product.stock_actual}`;
+      main.appendChild(title);
+      main.appendChild(subtitle);
+      main.addEventListener('click', () => addProduct(product));
+      item.appendChild(main);
+      searchResults.appendChild(item);
+    });
+  }
+
+  function addProduct(product) {
+    const key = String(product.pk);
+    if (!cart[key]) {
+      cart[key] = {
+        id: product.pk,
+        nombre: product.nombre,
+        precio: product.precio,
+        stock_actual: product.stock_actual,
+        cantidad: 1,
+      };
+    } else {
+      if (cart[key].cantidad < product.stock_actual) {
+        cart[key].cantidad += 1;
+      }
+    }
+    renderCart();
+  }
+
+  function renderCart() {
+    hiddenInputs.innerHTML = '';
+    const items = Object.values(cart);
+    cartBody.innerHTML = '';
+    if (items.length === 0) {
+      cartBody.innerHTML = '<tr><td colspan="5" class="empty">Agrega productos desde el buscador.</td></tr>';
+      return;
+    }
+
+    items.forEach(item => {
+      const row = document.createElement('tr');
+
+      const productCell = document.createElement('td');
+      const productName = document.createElement('strong');
+      productName.textContent = item.nombre;
+      const productPrice = document.createElement('small');
+      productPrice.textContent = `$${formatPrice(item.precio)}`;
+      productCell.appendChild(productName);
+      productCell.appendChild(productPrice);
+
+      const priceCell = document.createElement('td');
+      priceCell.textContent = `$${formatPrice(item.precio)}`;
+
+      const stockCell = document.createElement('td');
+      stockCell.textContent = item.stock_actual;
+
+      const quantityCell = document.createElement('td');
+      const quantityInput = document.createElement('input');
+      quantityInput.className = 'control';
+      quantityInput.type = 'number';
+      quantityInput.min = '1';
+      quantityInput.value = item.cantidad;
+      quantityInput.dataset.productId = item.id;
+      quantityInput.style.width = '80px';
+      quantityCell.appendChild(quantityInput);
+
+      const actionCell = document.createElement('td');
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'btn small';
+      removeButton.dataset.remove = item.id;
+      removeButton.textContent = 'Eliminar';
+      actionCell.appendChild(removeButton);
+
+      row.appendChild(productCell);
+      row.appendChild(priceCell);
+      row.appendChild(stockCell);
+      row.appendChild(quantityCell);
+      row.appendChild(actionCell);
+      cartBody.appendChild(row);
+
+      hiddenInputs.insertAdjacentHTML('beforeend', `<input type="hidden" name="producto" value="${item.id}">`);
+      hiddenInputs.insertAdjacentHTML('beforeend', `<input type="hidden" name="cantidad" value="${item.cantidad}">`);
+    });
+    const total = items.reduce((sum, item) => sum + Number(item.precio) * item.cantidad, 0);
+    document.getElementById('cart-total').textContent = formatPrice(total);
+  }
+
+  cartBody.addEventListener('click', function(event) {
+    const button = event.target.closest('[data-remove]');
+    if (!button) {
+      return;
+    }
+    const productId = String(button.dataset.remove);
+    delete cart[productId];
+    renderCart();
+  });
+
+  cartBody.addEventListener('change', function(event) {
+    const input = event.target.closest('input[data-product-id]');
+    if (!input) {
+      return;
+    }
+    const productId = String(input.dataset.productId);
+    let value = Number(input.value);
+    if (!Number.isInteger(value) || value < 1) {
+      value = 1;
+    }
+    if (cart[productId]) {
+      const maxStock = cart[productId].stock_actual;
+      if (value > maxStock) {
+        value = maxStock;
+      }
+      cart[productId].cantidad = value;
+      input.value = value;
+      renderCart();
+    }
+  });
+
+  form.addEventListener('submit', function(event) {
+    if (Object.keys(cart).length === 0) {
+      event.preventDefault();
+      alert('Agrega al menos un producto a la venta.');
+      return;
+    }
+    // Rebuild hidden inputs before enviar
+    renderCart();
+  });
+
+  initialCart.forEach(item => {
+    cart[String(item.id)] = item;
+  });
+  renderCart();
+
+  searchInput.addEventListener('input', function() {
+    renderResults(this.value.trim());
+  });
+  renderResults('');
+})();
+</script>
+{% endblock %}

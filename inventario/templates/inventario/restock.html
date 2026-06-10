@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Restock - SCSP{% endblock %}
+
+{% block content %}
+<section class="page-head print-hide">
+  <div>
+    <h1>Restock</h1>
+  </div>
+  <div class="actions">
+    <button class="btn" type="button" onclick="window.print()">Imprimir</button>
+    <a class="btn primary" href="{% url 'restock_pdf' %}">Descargar PDF</a>
+  </div>
+</section>
+
+<section class="print-title">
+  <h1>Pedido de restock - SCSP</h1>
+  <p>{{ now|date:"d/m/Y H:i" }}</p>
+</section>
+
+<div class="table-wrap print-table">
+  <table>
+    <thead>
+      <tr>
+        <th>Categoria</th>
+        <th>Producto</th>
+        <th>Stock</th>
+        <th>Minimo</th>
+        <th>Sugerido</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for producto in productos %}
+        <tr>
+          <td>{{ producto.categoria.nombre }}</td>
+          <td>{{ producto.nombre }}</td>
+          <td>{{ producto.stock_actual }}</td>
+          <td>{{ producto.stock_minimo }}</td>
+          <td>{{ producto.cantidad_sugerida }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="empty">Sin productos para restock.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="print-hide">
+  {% include "inventario/_pagination.html" %}
+</div>
+{% endblock %}

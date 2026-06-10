@@ -1,0 +1,47 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SCSP Inventario{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'inventario/styles.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'dashboard' %}">SCSP</a>
+    <nav class="nav">
+      <a href="{% url 'producto_list' %}">Productos</a>
+      <a href="{% url 'movimiento_list' %}">Movimientos</a>
+      <a href="{% url 'restock' %}">
+        Restock
+        {% if restock_count and restock_count > 0 %}
+          <span class="badge">{{ restock_count }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'categoria_list' %}">Categorias</a>
+      <a href="{% url 'admin:index' %}">Admin</a>
+    </nav>
+    <div class="userbox">
+      {% if request.user.is_authenticated %}
+        <span>{{ request.user.username }}</span>
+        <form action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button class="link-button" type="submit">Salir</button>
+        </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="page">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="message {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

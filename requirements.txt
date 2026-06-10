@@ -1,0 +1,4 @@
+Django==5.2.14
+gunicorn==26.0.0
+reportlab==4.5.1
+whitenoise==6.12.0

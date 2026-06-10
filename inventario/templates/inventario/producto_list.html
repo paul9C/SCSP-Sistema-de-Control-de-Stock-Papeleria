@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Productos - SCSP{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Productos</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'venta_rapida' %}">Venta rápida</a>
+    <a class="btn primary" href="{% url 'producto_create' %}">Nuevo producto</a>
+  </div>
+</section>
+
+<form class="filters" method="get">
+  <input class="control" type="search" name="q" placeholder="Buscar producto o categoria" value="{{ request.GET.q }}">
+  <select class="control" name="categoria">
+    <option value="">Todas las categorias</option>
+    {% for categoria in categorias %}
+      <option value="{{ categoria.pk }}" {% if request.GET.categoria == categoria.pk|stringformat:"s" %}selected{% endif %}>{{ categoria.nombre }}</option>
+    {% endfor %}
+  </select>
+  <select class="control" name="estado">
+    <option value="activos" {% if request.GET.estado == "activos" or not request.GET.estado %}selected{% endif %}>Activos</option>
+    <option value="bajo" {% if request.GET.estado == "bajo" %}selected{% endif %}>Bajo minimo</option>
+    <option value="sin_stock" {% if request.GET.estado == "sin_stock" %}selected{% endif %}>Sin stock</option>
+    <option value="inactivos" {% if request.GET.estado == "inactivos" %}selected{% endif %}>Inactivos</option>
+    <option value="todos" {% if request.GET.estado == "todos" %}selected{% endif %}>Todos</option>
+  </select>
+  <button class="btn" type="submit">Filtrar</button>
+</form>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Producto</th>
+        <th>Categoria</th>
+        <th>Precio</th>
+        <th>Stock</th>
+        <th>Minimo</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for producto in productos %}
+        <tr class="{% if producto.bajo_minimo %}attention{% endif %}">
+          <td>
+            <strong>{{ producto.nombre }}</strong>
+            {% if not producto.activo %}<small>Inactivo</small>{% endif %}
+          </td>
+          <td>{{ producto.categoria.nombre }}</td>
+          <td>${{ producto.precio }}</td>
+          <td>{{ producto.stock_actual }}</td>
+          <td>{{ producto.stock_minimo }}</td>
+          <td class="row-actions">
+            <a class="btn small" href="{% url 'producto_entrada' producto.pk %}">Entrada</a>
+            <a class="btn small" href="{% url 'producto_venta' producto.pk %}">Venta</a>
+            <a class="btn small" href="{% url 'producto_ajustar' producto.pk %}">Ajustar stock</a>
+            <a class="btn small" href="{% url 'producto_update' producto.pk %}">Editar</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty">Sin productos.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "inventario/_pagination.html" %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titulo|default:"Movimiento" }} - SCSP{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>{{ titulo|default:"Nuevo movimiento" }}</h1>
+    {% if producto %}
+      <p>{{ producto.categoria.nombre }} · {{ producto.nombre }} · stock actual: {{ producto.stock_actual }}</p>
+    {% endif %}
+  </div>
+</section>
+
+<form method="post" class="form-panel">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="form-errors">{{ form.non_field_errors }}</div>
+  {% endif %}
+  {% for field in form %}
+    {% if field.is_hidden %}
+      {{ field }}
+    {% else %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+    {% endif %}
+  {% endfor %}
+  <div class="actions">
+    <button class="btn primary" type="submit">Guardar</button>
+    <a class="btn" href="{% url 'producto_list' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

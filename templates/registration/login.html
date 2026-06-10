@@ -1,0 +1,26 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar - SCSP</title>
+  <link rel="stylesheet" href="{% static 'inventario/styles.css' %}">
+</head>
+<body class="login-body">
+  <main class="login-panel">
+    <h1>SCSP</h1>
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="form-errors">{{ form.non_field_errors }}</div>
+      {% endif %}
+      <label for="{{ form.username.id_for_label }}">Usuario</label>
+      {{ form.username }}
+      <label for="{{ form.password.id_for_label }}">Clave</label>
+      {{ form.password }}
+      <button class="btn primary" type="submit">Entrar</button>
+    </form>
+  </main>
+</body>
+</html>
